@@ -1,0 +1,219 @@
+\documentclass[11pt,a4paper]{article}
+
+% --- Packages ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage[colorlinks=true,citecolor=blue,urlcolor=black,linkcolor=blue]{hyperref}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{standalone} % allows \input{} of standalone tikz files
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
+
+% --- Title & Authors ---
+\title{\textbf{Gradient Signal-to-Noise in Differentiable Backtesting: \\ An Empirical Study of Deterministic Relaxations}}
+\author{
+    Author Name \\
+    \texttt{author@example.com}
+    \and
+    Co-Author Name \\
+    \texttt{coauthor@example.com}
+}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Differentiable backtesting allows gradient-based optimization of quantitative trading strategies by replacing non-differentiable execution rules with continuous relaxations. A foundational assumption drawn from stochastic relaxation literature (e.g., Gumbel-Softmax) is that decreasing the relaxation temperature $\tau$ to recover exact discrete behavior results in a catastrophic loss of gradient quality due to exploding variance. In this paper, we construct an end-to-end differentiable backtester in JAX to empirically test this tradeoff on real, non-stationary market data. Surprisingly, we find that for deterministic relaxations without injected noise, gradient signal-to-noise ratio (SNR) does not collapse as $\tau \to 0$ in the practical range $[0.001, 1.0]$---it instead improves and plateaus. We present a comprehensive 105-run empirical study validating this behavior and exploring its implications for optimization success and out-of-sample generalization.
+\end{abstract}
+
+% ---------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+Quantitative trading strategies often rely on hard execution rules, such as generating a long signal when a fast moving average crosses a slow moving average. Mathematically, these discrete decisions (e.g., $\text{sign}(x)$, $\text{argmax}(x)$) have gradients that are zero almost everywhere, rendering gradient-based optimization techniques like Adam inapplicable. 
+
+Recent approaches to differentiable backtesting replace these discrete operations with smooth proxies controlled by a temperature parameter $\tau$. While this enables gradient flow, standard intuition suggests a strict tradeoff: as $\tau \to 0$, the approximation becomes faithful to the discrete rule, but gradient variance explodes (the ``gradient SNR collapse''). 
+
+In this work, we test whether this textbook tradeoff actually holds when gradient noise is driven by resampling real market data rather than stochastic noise injection.
+
+\vspace{2cm} % Whitespace for future expansion
+
+% ---------------------------------------------------------
+\section{Differentiable Backtesting Framework}
+\label{sec:framework}
+
+We implement our framework, \texttt{diffbt}, natively in JAX. It leverages \texttt{jax.lax.scan} to thread gradients backward through the entire sequential simulation of a trading strategy.
+
+\begin{figure}[h]
+    \centering
+    % Input the TikZ diagram directly
+    \input{tikz/pipeline.tex}
+    \caption{The end-to-end differentiable backtesting pipeline implemented in \texttt{diffbt}.}
+    \label{fig:pipeline}
+\end{figure}
+
+The core simulation loop maintains identical accounting paths for both the ``soft'' (differentiable) and ``hard'' (discrete) execution modes, ensuring that any performance gap observed is purely a function of the relaxation tightness, not implementation divergence.
+
+\vspace{1cm} % Whitespace for future expansion
+
+% ---------------------------------------------------------
+\section{Analysis of Continuous Relaxations}
+\label{sec:relaxations}
+
+A critical distinction in our methodology is the use of \textit{deterministic} relaxations (such as $\tanh$, smooth clip, and Sparsemax) rather than stochastic reparameterizations (like Gumbel-Softmax). 
+
+\begin{figure}[h]
+    \centering
+    \input{tikz/relaxation-comparison.tex}
+    \caption{Conceptual comparison: Stochastic vs. Deterministic continuous relaxations.}
+    \label{fig:relaxation_comparison}
+\end{figure}
+
+Because we do not inject noise that is subsequently scaled by $1/\tau$, the variance in our gradients stems entirely from the non-stationarity of the underlying asset returns during batch resampling.
+
+\vspace{2cm} % Whitespace for future expansion
+
+% ---------------------------------------------------------
+\section{Experimental Setup}
+\label{sec:experiments}
+
+We evaluate the framework across 105 total runs: 3 cryptocurrency assets (BTCUSDT, ETHUSDT, SOLUSDT), 7 temperature values logarithmically spaced in $\tau \in [0.001, 1.0]$, and 5 random seeds per configuration. 
+
+[SPACE LEFT INTENTIONALLY BLANK: We will detail the exact hyperparameters, block-resampling methodology, and the CMA-ES baseline configuration here in the final draft.]
+
+\vspace{3cm} % Whitespace for future expansion
+
+% ---------------------------------------------------------
+\section{Results}
+\label{sec:results}
+
+\subsection{Gradient Signal-to-Noise Ratio vs. Temperature}
+
+Our central finding contradicts the standard stochastic relaxation hypothesis. As shown in Figure~\ref{fig:snr}, gradient SNR does not collapse as $\tau$ shrinks.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../figures/publication/figure_01_snr_vs_tau.pdf}
+    \caption{Gradient signal-to-noise ratio vs. relaxation temperature $\tau$. Points represent individual seeds; bands indicate 95\% bootstrap confidence intervals.}
+    \label{fig:snr}
+\end{figure}
+
+To understand the drivers behind the SNR plateau, we decompose the ratio into its numerator (gradient magnitude) and denominator (gradient variance).
+
+\begin{figure}[h]
+    \centering
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../figures/publication/figure_02_gradient_magnitude.pdf}
+        \caption{Gradient Magnitude}
+        \label{fig:magnitude}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{../figures/publication/figure_03_gradient_variance.pdf}
+        \caption{Gradient Variance}
+        \label{fig:variance}
+    \end{subfigure}
+    \caption{Decomposition of the gradient signal. Both magnitude and variance remain well-behaved at low $\tau$.}
+    \label{fig:decomposition}
+\end{figure}
+
+\subsection{Directional Gradient Consistency}
+
+\textit{[PLACEHOLDER FOR FIGURE 4: Directional Consistency. This section will be populated once we persist per-subsample gradient vectors and compute cosine similarities across the sweep.]}
+
+\vspace{2cm}
+
+\subsection{Faithfulness and Optimization Behavior}
+
+We measure the ``faithfulness gap'' as the absolute difference between the Sharpe ratio achieved by the soft (relaxed) policy and the hard (discrete) policy.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../figures/publication/figure_05_faithfulness.pdf}
+    \caption{Soft/hard faithfulness gap vs. $\tau$. Lower is better.}
+    \label{fig:faithfulness}
+\end{figure}
+
+Optimization success (measured in-sample) and generalization (measured out-of-sample) are shown in Figure~\ref{fig:optimization}.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{../figures/publication/figure_06_optimization.pdf}
+    \caption{Optimization behavior vs. $\tau$. The left panel shows training convergence; the right shows out-of-sample performance on a chronological holdout set.}
+    \label{fig:optimization}
+\end{figure}
+
+\subsection{Temporal Walk-Forward Validation}
+
+\textit{[PLACEHOLDER FOR FIGURE 7: Walk-forward performance across multiple market regimes. This section is pending the implementation of the Phase 5 rolling-window experiment.]}
+
+\vspace{2cm}
+
+\subsection{Cross-Asset Generalization}
+
+Figure~\ref{fig:heatmap} summarizes the SNR behavior across all tested assets.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../figures/publication/figure_08_cross_asset_heatmap.pdf}
+    \caption{Heatmap of Gradient SNR across different assets and relaxation temperatures.}
+    \label{fig:heatmap}
+\end{figure}
+
+\subsection{Loss Landscape Visualization}
+
+To visualize how the relaxation affects the optimization terrain, we plot the true discrete objective (hard Sharpe) alongside the smooth surrogate (soft Sharpe) across the `raw_gap` and `raw_scale` hyperparameters (holding `log_hl_fast` fixed). 
+
+As shown in Figure~\ref{fig:loss_landscape}, the discrete objective is piece-wise constant with zero gradients almost everywhere, while the continuous relaxation at $\tau=1.0$ and $\tau=0.01$ provides a smooth gradient path toward the region of optimal parameter configurations.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=\textwidth]{../figures/publication/figure_09_loss_landscape.pdf}
+    \caption{3D Surface plots comparing the discrete objective (left) against the differentiable surrogate at $\tau=1.0$ (middle) and $\tau=0.01$ (right).}
+    \label{fig:loss_landscape}
+\end{figure}
+
+% ---------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+
+[SPACE LEFT INTENTIONALLY BLANK: We will discuss the implications of deterministic vs. stochastic relaxations, the zero-gradient boundary conditions observed in Sparsemax, and why BTC generalized worse than ETH/SOL at identical $\tau$.]
+
+\vspace{3cm}
+
+% ---------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+[SPACE LEFT INTENTIONALLY BLANK: Summary of contributions and final concluding thoughts.]
+
+\vspace{2cm}
+
+% ---------------------------------------------------------
+\bibliographystyle{plain}
+\begin{thebibliography}{9}
+
+\bibitem{jang2017categorical}
+Eric Jang, Shixiang Gu, and Ben Poole. 
+\textit{Categorical Reparameterization with Gumbel-Softmax}. 
+ICLR, 2017.
+
+\bibitem{paulus2020rao}
+Max B. Paulus, Chris J. Maddison, and Andreas Krause. 
+\textit{Rao-Blackwellizing the Straight-Through Gumbel-Softmax Estimator}. 
+NeurIPS, 2020.
+
+\end{thebibliography}
+
+\end{document}

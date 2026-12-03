@@ -1,0 +1,38 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+# Core — differentiable backtester
+jax==0.10.2
+jaxlib==0.10.2
+optax>=0.2.0        # gradient-based optimizers (Adam, etc.)
+
+# Data + numerics
+numpy>=1.26,<2.2
+pandas>=2.0
+requests>=2.31      # Binance klines download (no API key needed)
+
+# Plotting / analysis
+matplotlib>=3.8
+seaborn>=0.13         # statistical plots, colorblind palette
+plotly>=6.0            # interactive exploration (visualization/interactive.py)
+scienceplots>=2.1       # publication style ('science'/'no-latex'); no local
+                        # LaTeX install here, so figures use matplotlib's
+                        # mathtext, not real TeX rendering -- see
+                        # visualization/styles.py
+
+# Testing
+pytest>=8.0
+
+# --- Phase 3 baselines ---
+evosax>=0.3.1       # CMA-ES baseline (evosax.algorithms.CMA_ES ask/tell API)
+flax>=0.12.8         # evosax's own dependency, pinned explicitly -- see note below
+
+# evosax pulls in flax, which pulls in orbax-checkpoint. On Windows, orbax's
+# wheel contains test-fixture paths deep enough (>260 chars combined with a
+# typical site-packages prefix) to hit MAX_PATH and abort the install with
+# "WinError 206: filename or extension is too long" -- worse the longer the
+# venv's own path already is. Core CMA-ES functionality doesn't touch
+# orbax-checkpoint at import time, so on Windows install with:
+#   pip install evosax --no-deps
+#   pip install flax --no-deps
+# rather than a plain `pip install evosax`, which pulls the full dependency
+# tree including orbax-checkpoint and fails at that path. Non-Windows
+# installs, or Windows with long-path support enabled, don't need this.

@@ -1,0 +1,66 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+# ---------------------------------------------------------------------------
+# Python environments and caches
+# ---------------------------------------------------------------------------
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------------------
+# Secrets — never commit
+# ---------------------------------------------------------------------------
+.env
+.env.*
+*.key
+*.pem
+
+# ---------------------------------------------------------------------------
+# Agent / tooling scaffolding.
+#
+# These are local assistant and orchestration state, not part of the research
+# artifact. They are machine-specific, change constantly, and would make the
+# commit history unusable as a record of what the science actually did.
+# ---------------------------------------------------------------------------
+.claude/
+.claude-flow/
+.agents/
+.codex/
+.swarm/
+agentdb.rvf
+agentdb.rvf.lock
+ruvector.db
+*.rvf.lock
+graphify-out/
+
+# ---------------------------------------------------------------------------
+# OS / editor cruft
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# ---------------------------------------------------------------------------
+# NOT ignored, deliberately:
+#
+#   data/            Binance OHLCV CSVs. ~165 KB total, and they are the
+#                    primary input to every experiment in results/. Ignoring
+#                    them would make the recorded git_commit provenance
+#                    useless: the commit would identify the code but not the
+#                    data it consumed. They are committed, and their SHA-256
+#                    digests are recorded in each result row, so a reader can
+#                    both re-run the experiment and verify the inputs match.
+#
+#   results/raw/     Experiment output. Small, append-only in practice, and
+#                    the thing figures and the paper are derived from.
+#
+#   figures/         Generated, but regenerating them requires the full
+#                    result set; keeping them makes the paper build standalone.
+# ---------------------------------------------------------------------------

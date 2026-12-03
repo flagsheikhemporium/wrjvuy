@@ -1,0 +1,42 @@
+% Conceptual diagram: the distinction this project's research question
+% turns on -- stochastic vs. deterministic relaxation, and where real-data
+% gradient variability actually comes from in each case.
+\documentclass[tikz, border=4pt]{standalone}
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds}
+
+\begin{document}
+\begin{tikzpicture}[
+    box/.style={rectangle, draw, rounded corners, minimum width=4.4cm,
+               minimum height=0.85cm, align=center, font=\small},
+    lbl/.style={font=\scriptsize\itshape, text width=4.4cm, align=center},
+    arr/.style={-{Stealth[length=2mm]}, thick},
+    node distance=0.4cm
+]
+
+% --- Stochastic relaxation (Gumbel-Softmax / Concrete) ---
+\node[box] (stoch-top) {Injected Gumbel noise};
+\node[box, below=of stoch-top] (stoch-mid) {Divide by $\tau$};
+\node[box, below=of stoch-mid] (stoch-bot) {Gradient variance\\ $\uparrow$ as $\tau \to 0$};
+\node[lbl, above=0.15cm of stoch-top] (stoch-title) {\textbf{Stochastic relaxation}\\(Jang et al. 2017; Paulus et al. 2020)};
+
+\draw[arr] (stoch-top) -- (stoch-mid);
+\draw[arr] (stoch-mid) -- (stoch-bot);
+
+% --- Deterministic relaxation (this project) ---
+\node[box, right=2.2cm of stoch-top] (det-top) {No injected noise\\(\texttt{tanh}, \texttt{sigmoid}, \texttt{sparsemax})};
+\node[box, below=of det-top] (det-mid) {Real market data\\resampled in blocks};
+\node[box, below=of det-mid] (det-bot) {Gradient SNR:\\\textbf{does not collapse}\\(this project, $\tau\in[0.001,1.0]$)};
+\node[lbl, above=0.15cm of det-top] (det-title) {\textbf{Deterministic relaxation}\\(\texttt{diffbt})};
+
+\draw[arr] (det-top) -- (det-mid);
+\draw[arr] (det-mid) -- (det-bot);
+
+\begin{scope}[on background layer]
+\node[fit=(stoch-title)(stoch-top)(stoch-mid)(stoch-bot), draw, dashed,
+     rounded corners, inner sep=6pt] {};
+\node[fit=(det-title)(det-top)(det-mid)(det-bot), draw, dashed,
+     rounded corners, inner sep=6pt] {};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,34 @@
+% Conceptual diagram: the differentiable backtesting pipeline.
+% Standalone TikZ source -- compile directly, or \input{} into a paper.
+% Requires only the `tikz` package (no external libraries beyond `arrows.meta`
+% and `positioning`, both part of the standard TikZ distribution).
+\documentclass[tikz, border=4pt]{standalone}
+\usetikzlibrary{arrows.meta, positioning}
+
+\begin{document}
+\begin{tikzpicture}[
+    stage/.style={rectangle, draw, rounded corners, minimum width=3.4cm,
+                  minimum height=0.9cm, align=center, font=\small},
+    arr/.style={-{Stealth[length=2.2mm]}, thick},
+    node distance=0.55cm
+]
+
+\node[stage] (data)     {Market data\\[-2pt]\footnotesize (Binance OHLCV)};
+\node[stage, below=of data] (signal)   {Signal\\[-2pt]\footnotesize (EMA crossover)};
+\node[stage, below=of signal] (relax)    {Continuous relaxation\\[-2pt]\footnotesize $\tanh(\text{signal}/\tau)$};
+\node[stage, below=of relax] (scan)     {\texttt{jax.lax.scan}\\[-2pt]\footnotesize sequential simulation};
+\node[stage, below=of scan] (position) {Differentiable position\\[-2pt]\footnotesize / portfolio weight};
+\node[stage, below=of position] (loss)     {Loss\\[-2pt]\footnotesize (negative Sharpe)};
+\node[stage, below=of loss] (grad)     {Gradient\\[-2pt]\footnotesize $\nabla_\theta L$};
+\node[stage, below=of grad] (temp)     {Temperature analysis\\[-2pt]\footnotesize (this project's question)};
+
+\draw[arr] (data) -- (signal);
+\draw[arr] (signal) -- (relax);
+\draw[arr] (relax) -- (scan);
+\draw[arr] (scan) -- (position);
+\draw[arr] (position) -- (loss);
+\draw[arr] (loss) -- (grad);
+\draw[arr] (grad) -- (temp);
+
+\end{tikzpicture}
+\end{document}
